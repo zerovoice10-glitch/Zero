@@ -1,0 +1,381 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && (
+        request.auth.token.firebase.sign_in_provider == 'anonymous' ||
+        request.auth.token.firebase.sign_in_provider == 'phone' ||
+        request.auth.token.firebase.sign_in_provider == 'password' ||
+        request.auth.token.email_verified == true
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidOptionalDateStr(d) {
+      return d is string && (d.size() == 0 || (d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+
+    function isNonEmptyStr(s, maxLen) {
+      return s is string && s.size() >= 1 && s.size() <= maxLen;
+    }
+
+    function isOptionalStr(s, maxLen) {
+      return s is string && s.size() <= maxLen;
+    }
+
+    function isValidPhotoDataUrl(s) {
+      return s is string && (
+        s.size() == 0 || (
+          s.size() <= 150000 && (
+            (s.size() >= 23 && s[0:23] == 'data:image/jpeg;base64,') ||
+            (s.size() >= 23 && s[0:23] == 'data:image/webp;base64,') ||
+            (s.size() >= 22 && s[0:22] == 'data:image/png;base64,')
+          )
+        )
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidFarmProfile(data) {
+      return data.keys().hasAll(['ownerId', 'farmName', 'location', 'targetHerdSize', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'farmName', 'location', 'targetHerdSize', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isNonEmptyStr(data.farmName, 80)
+        && isOptionalStr(data.location, 120)
+        && (data.targetHerdSize is int || data.targetHerdSize is float)
+        && data.targetHerdSize >= 1
+        && data.targetHerdSize <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGoat(data) {
+      return data.keys().hasAll([
+          'ownerId', 'tagNumber', 'name', 'breed', 'gender',
+          'birthDate', 'weightKg', 'status', 'motherTag', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'tagNumber', 'name', 'breed', 'gender',
+          'birthDate', 'weightKg', 'status', 'motherTag', 'fatherTag', 'notes', 'photoUrl',
+          'weightUpdatedAt', 'birthDateUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isNonEmptyStr(data.tagNumber, 30)
+        && isNonEmptyStr(data.name, 60)
+        && data.breed in ['ব্ল্যাক বেঙ্গল', 'যমুনাপাড়ি', 'বোয়ার', 'তোতাপুরী', 'ক্রস ব্রিড']
+        && data.gender in ['পাঁঠা', 'ছাগী', 'খাসি']
+        && isValidDateStr(data.birthDate)
+        && (data.weightKg is int || data.weightKg is float)
+        && data.weightKg >= 0.5
+        && data.weightKg <= 250
+        && data.status in ['সুস্থ', 'গর্ভবতী', 'অসুস্থ', 'বিক্রিত', 'মৃত']
+        && isOptionalStr(data.motherTag, 30)
+        && (!('fatherTag' in data.keys()) || isOptionalStr(data.fatherTag, 30))
+        && isOptionalStr(data.notes, 400)
+        && (!('photoUrl' in data.keys()) || isValidPhotoDataUrl(data.photoUrl))
+        && (!('weightUpdatedAt' in data.keys()) || data.weightUpdatedAt is timestamp)
+        && (!('birthDateUpdatedAt' in data.keys()) || data.birthDateUpdatedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHealthRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'goatId', 'goatName', 'goatTag', 'recordType',
+          'title', 'date', 'nextDueDate', 'completed', 'costBdt', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'goatId', 'goatName', 'goatTag', 'recordType',
+          'title', 'date', 'nextDueDate', 'completed', 'costBdt', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.goatId)
+        && isNonEmptyStr(data.goatName, 60)
+        && isNonEmptyStr(data.goatTag, 30)
+        && data.recordType in ['টিকা', 'কৃমিনাশক', 'চিকিৎসা', 'স্বাস্থ্য পরীক্ষা']
+        && isNonEmptyStr(data.title, 100)
+        && isValidDateStr(data.date)
+        && isValidOptionalDateStr(data.nextDueDate)
+        && data.completed is bool
+        && (data.costBdt is int || data.costBdt is float)
+        && data.costBdt >= 0
+        && data.costBdt <= 1000000
+        && isOptionalStr(data.notes, 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBreedingRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'motherId', 'motherName', 'sireName', 'matingDate',
+          'expectedBirthDate', 'status', 'kidsCount', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'motherId', 'motherName', 'sireName', 'matingDate',
+          'expectedBirthDate', 'status', 'kidsCount', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.motherId)
+        && isNonEmptyStr(data.motherName, 60)
+        && isNonEmptyStr(data.sireName, 60)
+        && isValidDateStr(data.matingDate)
+        && isValidDateStr(data.expectedBirthDate)
+        && data.status in ['গর্ভধারণ চলছে', 'বাচ্চা প্রসব সম্পন্ন', 'ব্যর্থ']
+        && data.kidsCount is int
+        && data.kidsCount >= 0
+        && data.kidsCount <= 10
+        && isOptionalStr(data.notes, 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'ownerId', 'type', 'category', 'title', 'amountBdt',
+          'quantityText', 'date', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'type', 'category', 'title', 'amountBdt',
+          'quantityText', 'date', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.type in ['আয়', 'ব্যয়']
+        && data.category in ['ছাগল বিক্রয়', 'দুধ বিক্রয়', 'খাবার ও ঘাস', 'টিকা ও ওষুধ', 'খামার রক্ষণাবেক্ষণ', 'অন্যান্য']
+        && isNonEmptyStr(data.title, 100)
+        && (data.amountBdt is int || data.amountBdt is float)
+        && data.amountBdt >= 1
+        && data.amountBdt <= 10000000
+        && isOptionalStr(data.quantityText, 40)
+        && isValidDateStr(data.date)
+        && isOptionalStr(data.notes, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'milkLiters', 'greenGrassKg',
+          'concentrateKg', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'milkLiters', 'greenGrassKg',
+          'concentrateKg', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDateStr(data.date)
+        && (data.milkLiters is int || data.milkLiters is float)
+        && data.milkLiters >= 0
+        && data.milkLiters <= 500
+        && (data.greenGrassKg is int || data.greenGrassKg is float)
+        && data.greenGrassKg >= 0
+        && data.greenGrassKg <= 2000
+        && (data.concentrateKg is int || data.concentrateKg is float)
+        && data.concentrateKg >= 0
+        && data.concentrateKg <= 500
+        && isOptionalStr(data.notes, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private Farm Profile (PII / Farm Identity isolated to owner only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidFarmProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidFarmProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['farmName', 'location', 'targetHerdSize', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Goats Collection
+    match /goats/{goatId} {
+      allow get: if isSignedIn() && isValidId(goatId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(goatId)
+        && isValidGoat(incoming())
+        && (!('weightUpdatedAt' in incoming().keys()) || incoming().weightUpdatedAt == request.time)
+        && (!('birthDateUpdatedAt' in incoming().keys()) || incoming().birthDateUpdatedAt == request.time)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(goatId)
+        && existing().ownerId == request.auth.uid
+        && isValidGoat(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update general profile, weight, & age timestamps (when not deceased)
+          (existing().status != 'মৃত'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'tagNumber', 'name', 'breed', 'gender', 'birthDate', 'weightKg',
+              'status', 'motherTag', 'fatherTag', 'notes', 'weightUpdatedAt', 'birthDateUpdatedAt', 'updatedAt'
+            ])
+            && (!('weightUpdatedAt' in incoming().diff(existing()).affectedKeys()) || incoming().weightUpdatedAt == request.time)
+            && (!('birthDateUpdatedAt' in incoming().diff(existing()).affectedKeys()) || incoming().birthDateUpdatedAt == request.time))
+          ||
+          // Action: Notes only when terminal status reached
+          (existing().status == 'মৃত'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']))
+          ||
+          // Action: Update custom goat portrait photo
+          incoming().diff(existing()).affectedKeys().hasOnly(['photoUrl', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(goatId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Health Records Collection (Master Gate references owned goat)
+    match /healthRecords/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(recordId)
+        && isValidHealthRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/goats/$(incoming().goatId))
+        && get(/databases/$(database)/documents/goats/$(incoming().goatId)).data.ownerId == request.auth.uid;
+      allow update: if isVerified()
+        && isValidId(recordId)
+        && existing().ownerId == request.auth.uid
+        && isValidHealthRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().goatId == existing().goatId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle completion
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt'])
+          ||
+          // Action: Edit details
+          incoming().diff(existing()).affectedKeys().hasOnly(['goatName', 'goatTag', 'recordType', 'title', 'date', 'nextDueDate', 'completed', 'costBdt', 'notes', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Breeding Records Collection (Master Gate references owned mother goat + Terminal State Lock)
+    match /breedingRecords/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(recordId)
+        && isValidBreedingRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/goats/$(incoming().motherId))
+        && get(/databases/$(database)/documents/goats/$(incoming().motherId)).data.ownerId == request.auth.uid;
+      allow update: if isVerified()
+        && isValidId(recordId)
+        && existing().ownerId == request.auth.uid
+        && isValidBreedingRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().motherId == existing().motherId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Record kidding / outcome while gestation is active
+          (existing().status == 'গর্ভধারণ চলছে'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'kidsCount', 'notes', 'expectedBirthDate', 'sireName', 'updatedAt']))
+          ||
+          // Action: Notes edit after terminal outcome
+          (existing().status != 'গর্ভধারণ চলছে'
+            && incoming().status == existing().status
+            && incoming().kidsCount == existing().kidsCount
+            && incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']))
+        );
+      allow delete: if isVerified() && isValidId(recordId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Transactions Collection (Financial Ledger)
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(txId)
+        && isValidTransaction(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(txId)
+        && existing().ownerId == request.auth.uid
+        && isValidTransaction(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'category', 'title', 'amountBdt', 'quantityText', 'date', 'notes', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(txId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Daily Logs Collection (Milk & Feed)
+    match /dailyLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(logId)
+        && isValidDailyLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(logId)
+        && existing().ownerId == request.auth.uid
+        && isValidDailyLog(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'milkLiters', 'greenGrassKg', 'concentrateKg', 'notes', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(logId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

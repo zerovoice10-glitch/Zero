@@ -1,0 +1,434 @@
+{
+  "entities": {
+    "FarmProfile": {
+      "title": "FarmProfile",
+      "description": "Farmer and goat farm metadata scoped privately per authenticated owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "targetHerdSize": {
+          "type": "number",
+          "description": "Target goat herd count (1 to 10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "farmName", "location", "targetHerdSize", "createdAt", "updatedAt"]
+    },
+    "Goat": {
+      "title": "Goat",
+      "description": "Individual goat record in the farm herd.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tagNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "breed": {
+          "type": "string",
+          "enum": ["ব্ল্যাক বেঙ্গল", "যমুনাপাড়ি", "বোয়ার", "তোতাপুরী", "ক্রস ব্রিড"]
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["পাঁঠা", "ছাগী", "খাসি"]
+        },
+        "birthDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["সুস্থ", "গর্ভবতী", "অসুস্থ", "বিক্রিত", "মৃত"]
+        },
+        "motherTag": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "fatherTag": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150000,
+          "description": "Optional compressed JPEG/WebP/PNG data URL for the goat's custom portrait photo."
+        },
+        "weightUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "birthDateUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "tagNumber",
+        "name",
+        "breed",
+        "gender",
+        "birthDate",
+        "weightKg",
+        "status",
+        "motherTag",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HealthRecord": {
+      "title": "HealthRecord",
+      "description": "Vaccination, deworming, and medical treatment log linked to a goat.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "goatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "goatName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "goatTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "recordType": {
+          "type": "string",
+          "enum": ["টিকা", "কৃমিনাশক", "চিকিৎসা", "স্বাস্থ্য পরীক্ষা"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "nextDueDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "costBdt": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "goatId",
+        "goatName",
+        "goatTag",
+        "recordType",
+        "title",
+        "date",
+        "nextDueDate",
+        "completed",
+        "costBdt",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BreedingRecord": {
+      "title": "BreedingRecord",
+      "description": "Mating, gestation tracking, and kidding record linked to a mother goat.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "motherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "motherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "sireName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "matingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "expectedBirthDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["গর্ভধারণ চলছে", "বাচ্চা প্রসব সম্পন্ন", "ব্যর্থ"]
+        },
+        "kidsCount": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "motherId",
+        "motherName",
+        "sireName",
+        "matingDate",
+        "expectedBirthDate",
+        "status",
+        "kidsCount",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Farm income and expense ledger entry in BDT.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["আয়", "ব্যয়"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ছাগল বিক্রয়", "দুধ বিক্রয়", "খাবার ও ঘাস", "টিকা ও ওষুধ", "খামার রক্ষণাবেক্ষণ", "অন্যান্য"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "amountBdt": {
+          "type": "number"
+        },
+        "quantityText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "category",
+        "title",
+        "amountBdt",
+        "quantityText",
+        "date",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Daily milk yield and green grass / concentrate feed consumption log.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "milkLiters": {
+          "type": "number"
+        },
+        "greenGrassKg": {
+          "type": "number"
+        },
+        "concentrateKg": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "milkLiters",
+        "greenGrassKg",
+        "concentrateKg",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FarmProfile" },
+      "description": "Private farm profile and target herd configuration owned by userId."
+    },
+    "/goats/{goatId}": {
+      "schema": { "$ref": "#/entities/Goat" },
+      "description": "Goat inventory records owned by the authenticated farmer."
+    },
+    "/healthRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/HealthRecord" },
+      "description": "Vaccination, deworming, and medical records referencing an owned goat."
+    },
+    "/breedingRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/BreedingRecord" },
+      "description": "Mating and expected birth tracking referencing an owned mother goat."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Income and expense ledger entries in BDT owned by the farmer."
+    },
+    "/dailyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Daily milk yield and feed distribution logs owned by the farmer."
+    }
+  }
+}

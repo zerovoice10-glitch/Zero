@@ -1,0 +1,6 @@
+{
+  "name": "খামার সাথী — ছাগল খামার ব্যবস্থাপনা",
+  "description": "ছাগলের পাল, টিকা ও স্বাস্থ্য, প্রজনন, দৈনিক দুধ-খাদ্য এবং আয়-ব্যয়ের হিসাব রাখার পূর্ণাঙ্গ মোবাইল খামার ব্যবস্থাপনা অ্যাপ।",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
