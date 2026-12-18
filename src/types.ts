@@ -43,9 +43,7 @@ export interface Goat {
   notes: string;
   photoUrl?: string;
   weightUpdatedAtIso?: string;
-  birthDateUpdatedAtIso?: string;
   weightUpdatedAt?: Timestamp;
-  birthDateUpdatedAt?: Timestamp;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }

@@ -60,6 +60,9 @@ export function HealthQrSheet({
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraSessionRef = useRef(0);
+  const goatsRef = useRef(goats);
+  goatsRef.current = goats;
 
   const [cameraState, setCameraState] = useState<
     'starting' | 'active' | 'denied' | 'unsupported'
@@ -101,6 +104,7 @@ export function HealthQrSheet({
   }, [goatRecords, matchingRecord]);
 
   const stopCamera = useCallback(() => {
+    cameraSessionRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -116,7 +120,7 @@ export function HealthQrSheet({
 
   const handleDecoded = useCallback(
     (rawText: string) => {
-      const matched = parseGoatQrPayload(rawText, goats);
+      const matched = parseGoatQrPayload(rawText, goatsRef.current);
       if (matched) {
         stopCamera();
         setScanError(null);
@@ -129,7 +133,7 @@ export function HealthQrSheet({
       );
       return false;
     },
-    [goats, stopCamera]
+    [stopCamera]
   );
 
   const startCamera = useCallback(async () => {
@@ -144,6 +148,7 @@ export function HealthQrSheet({
     }
 
     stopCamera();
+    const sessionId = cameraSessionRef.current;
     setCameraState('starting');
 
     try {
@@ -151,15 +156,25 @@ export function HealthQrSheet({
         video: { facingMode: { ideal: 'environment' } },
         audio: false,
       });
+      if (sessionId !== cameraSessionRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
+      if (sessionId !== cameraSessionRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        return;
+      }
       setCameraState('active');
 
       let lastCheck = 0;
       const tick = (now: number) => {
+        if (sessionId !== cameraSessionRef.current) return;
         const video = videoRef.current;
         const canvas = canvasRef.current;
         if (!video || !canvas || !streamRef.current) return;
@@ -190,7 +205,9 @@ export function HealthQrSheet({
 
       rafRef.current = requestAnimationFrame(tick);
     } catch {
-      setCameraState('denied');
+      if (sessionId === cameraSessionRef.current) {
+        setCameraState('denied');
+      }
     }
   }, [handleDecoded, stopCamera]);
 
@@ -508,11 +525,7 @@ export function HealthQrSheet({
                     type="button"
                     disabled={saving}
                     onClick={() => handleTemplateAction(true)}
-                    className={`min-h-[48px] px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 ${
-                      matchingRecord?.completed
-                        ? 'bg-[#166534] text-white'
-                        : 'bg-[#166534] hover:bg-[#14532D] text-white'
-                    }`}
+                    className="min-h-[48px] px-3 py-2.5 rounded-xl bg-[#166534] hover:bg-[#14532D] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>হ্যাঁ, দেওয়া হয়েছে</span>

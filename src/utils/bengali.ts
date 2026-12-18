@@ -141,31 +141,6 @@ export function recordGoatWeightUpdatedAt(goatId: string, date = new Date()): vo
   }
 }
 
-const AGE_UPDATED_MAP_KEY = 'khamar_sathi_age_updated_v1';
-
-export function getRecordedAgeUpdatedAt(goatId: string): Date | null {
-  try {
-    const raw = localStorage.getItem(AGE_UPDATED_MAP_KEY);
-    if (!raw) return null;
-    const map = JSON.parse(raw) as Record<string, string>;
-    const iso = map[goatId];
-    return iso ? extractDateValue(iso) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function recordGoatAgeUpdatedAt(goatId: string, date = new Date()): void {
-  try {
-    const raw = localStorage.getItem(AGE_UPDATED_MAP_KEY);
-    const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    map[goatId] = date.toISOString();
-    localStorage.setItem(AGE_UPDATED_MAP_KEY, JSON.stringify(map));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
 export function getTodayIso(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -238,7 +213,7 @@ export const FARM_IMAGES = {
   farmerAvatar: '/src/assets/images/farmer_avatar_1797285221929.jpg',
 } as const;
 
-export function getBreedImage(breed: GoatBreed): string | null {
+function getBreedImage(breed: GoatBreed): string | null {
   switch (breed) {
     case 'ব্ল্যাক বেঙ্গল':
       return FARM_IMAGES.blackBengal;

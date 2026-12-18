@@ -6,8 +6,6 @@ export interface KiddingAlarmSettings {
   daysBefore: number;
   alarmTime: string; // HH:MM (24-hour)
   soundEnabled: boolean;
-  inAppNotificationEnabled?: boolean;
-  inAppFallbackEnabled?: boolean;
 }
 
 export interface DueKiddingAlarm {
@@ -22,8 +20,6 @@ export const DEFAULT_KIDDING_ALARM_SETTINGS: KiddingAlarmSettings = {
   daysBefore: 5,
   alarmTime: '08:00',
   soundEnabled: true,
-  inAppNotificationEnabled: true,
-  inAppFallbackEnabled: false,
 };
 
 const RECORD_ALARMS_PREFIX = 'khamar_sathi_kidding_alarms_v2_';
@@ -55,11 +51,6 @@ export function sanitizeKiddingAlarmSettings(
       typeof raw.soundEnabled === 'boolean'
         ? raw.soundEnabled
         : DEFAULT_KIDDING_ALARM_SETTINGS.soundEnabled,
-    inAppNotificationEnabled:
-      typeof raw.inAppNotificationEnabled === 'boolean'
-        ? raw.inAppNotificationEnabled
-        : true,
-    inAppFallbackEnabled: Boolean(raw.inAppFallbackEnabled),
   };
 }
 

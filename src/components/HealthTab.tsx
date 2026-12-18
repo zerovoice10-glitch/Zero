@@ -429,7 +429,10 @@ export function HealthTab({
               required
               maxLength={100}
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (titleError) setTitleError(null);
+              }}
               placeholder="যেমন: পিপিআর (PPR) টিকা"
               className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#D4DBD0] text-sm"
             />

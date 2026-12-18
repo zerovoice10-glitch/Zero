@@ -101,7 +101,7 @@ export function AddGoatSheet({
         title="নতুন ছাগল যোগ করুন"
         subtitle="খামারের পালের তালিকায় নতুন ছাগল নিবন্ধন"
       >
-      <form id="add-goat-form" onSubmit={handleSaveNew} className="space-y-4">
+      <form onSubmit={handleSaveNew} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-semibold text-[#3C4B40] mb-1">

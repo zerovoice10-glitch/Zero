@@ -110,7 +110,6 @@ export async function addGoat(
       fatherTag: clampStr(payload.fatherTag || '', 30),
       notes: clampStr(payload.notes, 400),
       weightUpdatedAt: serverTimestamp(),
-      birthDateUpdatedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -138,7 +137,6 @@ export async function updateGoat(
   },
   options?: {
     weightChanged?: boolean;
-    birthDateChanged?: boolean;
   }
 ) {
   const path = `goats/${goatId}`;
@@ -162,7 +160,6 @@ export async function updateGoat(
         fatherTag: clampStr(payload.fatherTag || '', 30),
         notes: clampStr(payload.notes, 400),
         ...(options?.weightChanged ? { weightUpdatedAt: serverTimestamp() } : {}),
-        ...(options?.birthDateChanged ? { birthDateUpdatedAt: serverTimestamp() } : {}),
         updatedAt: serverTimestamp(),
       });
     }
@@ -439,7 +436,6 @@ export async function seedSampleFarmData(uid: string) {
       fatherTag: '',
       notes: 'প্রজননের জন্য সুস্থ ও সক্রিয় পাঁঠা।',
       weightUpdatedAt: serverTimestamp(),
-      birthDateUpdatedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -457,7 +453,6 @@ export async function seedSampleFarmData(uid: string) {
       fatherTag: '',
       notes: 'দ্বিতীয়বার গর্ভবতী, দৈনিক বাড়তি দানাদার খাবার চলছে।',
       weightUpdatedAt: serverTimestamp(),
-      birthDateUpdatedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -475,7 +470,6 @@ export async function seedSampleFarmData(uid: string) {
       fatherTag: '',
       notes: 'দৈনিক প্রায় ২.৫ লিটার দুধ দেয়।',
       weightUpdatedAt: serverTimestamp(),
-      birthDateUpdatedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -493,7 +487,6 @@ export async function seedSampleFarmData(uid: string) {
       fatherTag: '',
       notes: 'মাংস উৎপাদনের জন্য মোটাতাজাকরণ শেডে রাখা হয়েছে।',
       weightUpdatedAt: serverTimestamp(),
-      birthDateUpdatedAt: serverTimestamp(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });

@@ -100,7 +100,6 @@ import {
   FARM_IMAGES,
   formatBnDate,
   getTodayIso,
-  recordGoatAgeUpdatedAt,
   recordGoatWeightUpdatedAt,
   toBn,
 } from './utils/bengali';
@@ -339,7 +338,11 @@ function FarmDashboard() {
     return () => {
       unsub();
       if (recaptchaRef.current) {
-        recaptchaRef.current.clear();
+        try {
+          recaptchaRef.current.clear();
+        } catch {
+          // ignore already-cleared or detached widget
+        }
         recaptchaRef.current = null;
       }
     };
@@ -723,7 +726,11 @@ function FarmDashboard() {
     clearMessages();
     try {
       if (recaptchaRef.current) {
-        recaptchaRef.current.clear();
+        try {
+          recaptchaRef.current.clear();
+        } catch {
+          // ignore already-cleared or detached widget
+        }
         recaptchaRef.current = null;
       }
       const container = document.getElementById('recaptcha-container');
@@ -745,7 +752,11 @@ function FarmDashboard() {
       setAuthInfo(`${formattedPhone} নম্বরে OTP কোড পাঠানো হয়েছে।`);
     } catch (err) {
       if (recaptchaRef.current) {
-        recaptchaRef.current.clear();
+        try {
+          recaptchaRef.current.clear();
+        } catch {
+          // ignore already-cleared or detached widget
+        }
         recaptchaRef.current = null;
       }
       setAuthError(translateAuthError(err));
@@ -765,6 +776,18 @@ function FarmDashboard() {
   const handleSignOut = async () => {
     setSettingsOpen(false);
     setSelectedGoatId(null);
+    setScannerOpen(false);
+    setAddGoatOpen(false);
+    setOpenDailyLogSignal(0);
+    setRuntimeError(null);
+    if (recaptchaRef.current) {
+      try {
+        recaptchaRef.current.clear();
+      } catch {
+        // ignore already-cleared or detached widget
+      }
+      recaptchaRef.current = null;
+    }
     if (isLocalGuest) {
       setIsLocalGuest(false);
       setLocalStore(null);
@@ -794,7 +817,6 @@ function FarmDashboard() {
             id: createLocalId('goat'),
             ownerId: 'local_guest',
             weightUpdatedAtIso: nowIso,
-            birthDateUpdatedAtIso: nowIso,
             ...payload,
           },
         ],
@@ -805,7 +827,6 @@ function FarmDashboard() {
     const newId = await addGoat(user.uid, payload);
     if (newId) {
       recordGoatWeightUpdatedAt(newId);
-      recordGoatAgeUpdatedAt(newId);
     }
   };
 
@@ -819,9 +840,6 @@ function FarmDashboard() {
     const weightChanged =
       currentStatus !== 'মৃত' &&
       Boolean(prevGoat && Number(prevGoat.weightKg.toFixed(1)) !== nextWeight);
-    const birthDateChanged =
-      currentStatus !== 'মৃত' &&
-      Boolean(prevGoat && prevGoat.birthDate !== payload.birthDate);
     const nowIso = new Date().toISOString();
 
     if (isLocalGuest) {
@@ -836,7 +854,6 @@ function FarmDashboard() {
                   ...g,
                   ...payload,
                   ...(weightChanged ? { weightUpdatedAtIso: nowIso } : {}),
-                  ...(birthDateChanged ? { birthDateUpdatedAtIso: nowIso } : {}),
                 }
         ),
       }));
@@ -845,12 +862,8 @@ function FarmDashboard() {
     if (weightChanged) {
       recordGoatWeightUpdatedAt(goatId);
     }
-    if (birthDateChanged) {
-      recordGoatAgeUpdatedAt(goatId);
-    }
     await updateGoat(goatId, currentStatus, payload, {
       weightChanged,
-      birthDateChanged,
     });
   };
 
@@ -1003,17 +1016,19 @@ function FarmDashboard() {
   };
 
   const handleSaveDailyLog = async (payload: {
+    existingLogId?: string;
     date: string;
     milkLiters: number;
     greenGrassKg: number;
     concentrateKg: number;
     notes: string;
   }) => {
+    const { existingLogId, ...logData } = payload;
     if (isLocalGuest) {
-      const id = `local_guest_${payload.date}`;
+      const id = existingLogId || `local_guest_${logData.date}`;
       updateLocalStore((prev) => {
         const exists = prev.dailyLogs.some((d) => d.id === id);
-        const row: DailyLog = { id, ownerId: 'local_guest', ...payload };
+        const row: DailyLog = { id, ownerId: 'local_guest', ...logData };
         return {
           ...prev,
           dailyLogs: exists
@@ -1024,7 +1039,7 @@ function FarmDashboard() {
       return;
     }
     if (!user) return;
-    await saveDailyLog(user.uid, payload);
+    await saveDailyLog(user.uid, { existingLogId, ...logData });
   };
 
   const handleDeleteDailyLog = async (logId: string) => {

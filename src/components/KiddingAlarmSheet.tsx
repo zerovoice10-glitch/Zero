@@ -114,7 +114,6 @@ export function KiddingAlarmSheet({
       daysBefore: overrides?.daysBefore ?? parsedDays,
       alarmTime: overrides?.alarmTime ?? alarmTime,
       soundEnabled: overrides?.soundEnabled ?? soundEnabled,
-      inAppNotificationEnabled: true,
     });
 
     if (isDraftMode) {

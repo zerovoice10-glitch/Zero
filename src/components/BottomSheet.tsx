@@ -7,7 +7,6 @@ interface BottomSheetProps {
   subtitle?: string;
   headerRight?: React.ReactNode;
   children: React.ReactNode;
-  footer?: React.ReactNode;
 }
 
 interface SheetStackEntry {
@@ -100,7 +99,6 @@ export function BottomSheet({
   subtitle,
   headerRight,
   children,
-  footer,
 }: BottomSheetProps) {
   const titleId = useId();
   const backdropRef = useRef<HTMLDivElement | null>(null);
@@ -564,13 +562,6 @@ export function BottomSheet({
         >
           {children}
         </div>
-
-        {/* Pinned Footer */}
-        {footer && (
-          <div className="px-5 py-3.5 pb-safe border-t border-[#E3E7DF] bg-[#FAFBF9] rounded-b-none lg:rounded-b-2xl shrink-0">
-            {footer}
-          </div>
-        )}
       </div>
     </div>
   );

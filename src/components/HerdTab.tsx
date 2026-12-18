@@ -19,6 +19,7 @@ const FILTER_OPTIONS: Array<'সব' | GoatStatus> = [
   'গর্ভবতী',
   'অসুস্থ',
   'বিক্রিত',
+  'মৃত',
 ];
 
 export function HerdTab({

@@ -483,7 +483,17 @@ export function FinanceTab({
               type="date"
               required
               value={logDate}
-              onChange={(e) => setLogDate(e.target.value)}
+              onChange={(e) => {
+                const nextDate = e.target.value;
+                setLogDate(nextDate);
+                const existing = dailyLogs.find((d) => d.date === nextDate);
+                if (existing) {
+                  setMilkLiters(String(existing.milkLiters));
+                  setGreenGrassKg(String(existing.greenGrassKg));
+                  setConcentrateKg(String(existing.concentrateKg));
+                  setLogNotes(existing.notes);
+                }
+              }}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#D4DBD0] text-sm"
             />
           </div>

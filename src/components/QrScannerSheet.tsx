@@ -27,6 +27,11 @@ export function QrScannerSheet({
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraSessionRef = useRef(0);
+  const goatsRef = useRef(goats);
+  goatsRef.current = goats;
+  const onGoatMatchedRef = useRef(onGoatMatched);
+  onGoatMatchedRef.current = onGoatMatched;
 
   const [cameraState, setCameraState] = useState<
     'starting' | 'active' | 'denied' | 'unsupported'
@@ -35,6 +40,7 @@ export function QrScannerSheet({
   const [manualInput, setManualInput] = useState('');
 
   const stopCamera = useCallback(() => {
+    cameraSessionRef.current += 1;
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -50,11 +56,11 @@ export function QrScannerSheet({
 
   const handleDecodedText = useCallback(
     (rawText: string) => {
-      const matched = parseGoatQrPayload(rawText, goats);
+      const matched = parseGoatQrPayload(rawText, goatsRef.current);
       if (matched) {
         stopCamera();
         setScanError(null);
-        onGoatMatched(matched);
+        onGoatMatchedRef.current(matched);
         return true;
       }
       setScanError(
@@ -62,7 +68,7 @@ export function QrScannerSheet({
       );
       return false;
     },
-    [goats, onGoatMatched, stopCamera]
+    [stopCamera]
   );
 
   const startCamera = useCallback(async () => {
@@ -77,6 +83,7 @@ export function QrScannerSheet({
     }
 
     stopCamera();
+    const sessionId = cameraSessionRef.current;
     setCameraState('starting');
 
     try {
@@ -84,15 +91,25 @@ export function QrScannerSheet({
         video: { facingMode: { ideal: 'environment' } },
         audio: false,
       });
+      if (sessionId !== cameraSessionRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
       }
+      if (sessionId !== cameraSessionRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        return;
+      }
       setCameraState('active');
 
       let lastCheck = 0;
       const tick = (now: number) => {
+        if (sessionId !== cameraSessionRef.current) return;
         const video = videoRef.current;
         const canvas = canvasRef.current;
         if (!video || !canvas || !streamRef.current) return;
@@ -123,7 +140,9 @@ export function QrScannerSheet({
 
       rafRef.current = requestAnimationFrame(tick);
     } catch {
-      setCameraState('denied');
+      if (sessionId === cameraSessionRef.current) {
+        setCameraState('denied');
+      }
     }
   }, [handleDecodedText, stopCamera]);
 
